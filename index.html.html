@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartShop – Smart E-Commerce</title>
+<style>
+:root{--p:#4f46e5;--p2:#6366f1;--bg:#f5f6fa;--tx:#1f2937;--mu:#6b7280;--bd:#e5e7eb}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{position:sticky;top:0;z-index:10;background:var(--p);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px}
+.logo{font-weight:800;font-size:1.4rem;cursor:pointer;margin-right:auto}
+#search{flex:1;min-width:180px;max-width:360px;padding:9px 12px;border:0;border-radius:8px;font:inherit}
+nav button{background:none;border:0;color:#fff;font:inherit;font-size:15px;cursor:pointer;padding:6px 8px;border-radius:6px}
+nav button:hover{background:rgba(255,255,255,.15)}
+.badge{background:#f59e0b;color:#111;border-radius:99px;padding:0 6px;font-size:12px}
+main{max-width:1150px;margin:0 auto;padding:20px}
+.view{display:none}.view.on{display:block}
+.layout{display:grid;grid-template-columns:220px 1fr;gap:20px}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:760px){.layout,.spec{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;flex-direction:column;position:relative}
+.emoji{background:#eef2ff;border-radius:10px;padding:14px 0;cursor:pointer}
+.pimg{display:block;margin:0 auto}
+.efall{display:flex;align-items:center;justify-content:center;line-height:1}
+.card h3{font-size:16px;margin:10px 0 4px;cursor:pointer}
+.price{font-weight:700;font-size:17px}
+.muted{color:var(--mu);font-size:13px}
+.btn{background:var(--p);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit;font-weight:600}
+.btn:hover{background:var(--p2)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#eef2ff;color:var(--p)}
+.btn.red{background:#dc2626}
+.btn.full{width:100%;margin-top:auto}
+.heart{position:absolute;top:10px;right:10px;background:#fff;border:0;border-radius:99px;width:34px;height:34px;cursor:pointer;font-size:17px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--bd);background:#fff;border-radius:99px;padding:6px 12px;cursor:pointer;font:inherit;font-size:14px}
+.chip.on{background:var(--p);color:#fff;border-color:var(--p)}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd)}
+.row .emo{font-size:36px;width:50px;text-align:center}
+.grow{flex:1}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:28px;height:28px;border:1px solid var(--bd);background:#fff;border-radius:6px;cursor:pointer}
+.total{font-size:20px;font-weight:800;text-align:right;margin-top:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.on{display:flex}
+.modal .panel{max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:30}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px;border-bottom:1px solid var(--bd);text-align:left}
+.tag{display:inline-block;background:#ecfdf5;color:#16a34a;border-radius:6px;padding:2px 8px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" onclick="go('shop')">🛍️ SmartShop</div>
+  <input id="search" placeholder="Search products…" oninput="showShop()">
+  <nav>
+    <button onclick="go('shop')">Shop</button>
+    <button onclick="go('wishlist')">♡ Wishlist <span class="badge" id="wcount">0</span></button>
+    <button onclick="go('cart')">🛒 Cart <span class="badge" id="ccount">0</span></button>
+    <button onclick="go('account')">Account</button>
+    <button onclick="go('admin')">Admin</button>
+  </nav>
+</header>
+<main>
+  <section id="shop" class="view on">
+    <div class="chips" id="cats"></div>
+    <div class="layout">
+      <aside class="panel">
+        <label>Sort by</label>
+        <select id="sort" onchange="renderShop()">
+          <option value="pop">Popularity</option>
+          <option value="lo">Price: low to high</option>
+          <option value="hi">Price: high to low</option>
+          <option value="rating">Top rated</option>
+        </select>
+        <label>Max price: <b id="pv"></b></label>
+        <input type="range" id="price" min="0" oninput="renderShop()">
+        <label><input type="checkbox" id="stock" onchange="renderShop()" style="width:auto"> In stock only</label>
+      </aside>
+      <div>
+        <div class="grid" id="grid"></div>
+        <p class="muted" id="none" style="display:none">No products match your filters.</p>
+      </div>
+    </div>
+  </section>
+  <section id="wishlist" class="view"><h2>My wishlist</h2><div class="grid" id="wgrid"></div></section>
+  <section id="cart" class="view"><h2>Shopping cart</h2><div class="panel" id="cartbox"></div></section>
+  <section id="checkout" class="view"><h2>Checkout</h2><div id="coBox"></div></section>
+  <section id="account" class="view"><h2>My account</h2><div id="acc"></div></section>
+  <section id="admin" class="view"><h2>Admin · Product management</h2><div id="adm"></div></section>
+</main>
+<div class="modal" id="modal" onclick="if(event.target===this)closeM()"><div class="panel" id="mbody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const INR=n=>"₹"+n.toLocaleString("en-IN");
+const ART={
+1:`<path d="M28 74V60a32 32 0 0 1 64 0v14" fill="none" stroke="#4f46e5" stroke-width="8"/><rect x="18" y="66" width="20" height="32" rx="8" fill="#4f46e5"/><rect x="82" y="66" width="20" height="32" rx="8" fill="#6366f1"/>`,
+2:`<rect x="46" y="6" width="28" height="26" rx="6" fill="#94a3b8"/><rect x="46" y="88" width="28" height="26" rx="6" fill="#94a3b8"/><rect x="28" y="28" width="64" height="64" rx="18" fill="#1f2937"/><circle cx="60" cy="60" r="20" fill="#22c55e"/><path d="M60 50v11l7 5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+3:`<rect x="34" y="16" width="52" height="88" rx="26" fill="#1f2937"/><rect x="57" y="18" width="6" height="32" rx="3" fill="#ef4444"/><path d="M34 42h52" stroke="#374151" stroke-width="2"/>`,
+4:`<path d="M14 80V58q0-8 9-7l20 4 14 12 34 6q15 3 15 16v6H14z" fill="#f97316"/><rect x="14" y="86" width="92" height="8" rx="4" fill="#fff" stroke="#c2410c" stroke-width="2"/>`,
+5:`<path d="M40 22L18 34l4 28 12-2 2 38h48l2-38 12 2 4-28-22-12q-20 16-40 0z" fill="#2563eb"/><path d="M60 38v60" stroke="#1e40af" stroke-width="2"/><rect x="44" y="62" width="14" height="12" fill="#1e40af"/>`,
+6:`<path d="M46 34q14-24 28 0" stroke="#15803d" stroke-width="7" fill="none"/><rect x="32" y="30" width="56" height="74" rx="18" fill="#16a34a"/><rect x="42" y="62" width="36" height="24" rx="6" fill="#15803d"/><rect x="44" y="50" width="32" height="6" rx="3" fill="#86efac"/>`,
+7:`<rect x="30" y="18" width="60" height="40" rx="6" fill="#94a3b8"/><rect x="38" y="56" width="44" height="40" rx="8" fill="#334155"/><path d="M82 66h8a8 8 0 0 1 0 16h-8" stroke="#334155" stroke-width="5" fill="none"/><rect x="44" y="26" width="32" height="8" rx="2" fill="#f59e0b"/><rect x="50" y="86" width="20" height="6" rx="2" fill="#0f172a"/>`,
+8:`<circle cx="60" cy="34" r="34" fill="#fde68a" opacity=".35"/><path d="M40 46h40l-10-24H50z" fill="#fbbf24"/><rect x="58" y="46" width="4" height="46" fill="#475569"/><ellipse cx="60" cy="94" rx="20" ry="5" fill="#475569"/>`,
+9:`<path d="M60 70C60 48 46 38 32 40C32 58 44 68 60 70Z" fill="#22c55e"/><path d="M60 70C60 46 74 32 90 36C90 54 76 68 60 70Z" fill="#16a34a"/><path d="M38 66h44l-6 38H44z" fill="#c2410c"/><rect x="36" y="62" width="48" height="8" rx="3" fill="#ea580c"/>`,
+10:`<rect x="34" y="20" width="52" height="82" rx="4" fill="#2563eb"/><rect x="34" y="20" width="9" height="82" fill="#1e40af"/><text x="62" y="66" text-anchor="middle" font-size="22" font-weight="bold" fill="#fde047" font-family="monospace">Py</text><rect x="52" y="78" width="26" height="3" fill="#93c5fd"/>`,
+11:`<rect x="30" y="26" width="58" height="72" rx="4" fill="#f43f5e"/><rect x="36" y="22" width="58" height="72" rx="4" fill="#fb923c"/><rect x="42" y="18" width="58" height="72" rx="4" fill="#facc15"/><path d="M52 40h38M52 52h38M52 64h38" stroke="#854d0e" stroke-width="2" opacity=".5"/>`
+};
+// Shows the product's photo if it has one, else its illustration, else its emoji
+const pic=(p,w=110)=>{
+  const st=`width:${w}px;height:${w}px`;
+  if(p.img)return `<img src="${p.img}" alt="" class="pimg" style="${st};object-fit:cover">`;
+  if(ART[p.id])return `<svg viewBox="0 0 120 120" class="pimg" style="${st}">${ART[p.id]}</svg>`;
+  return `<div class="pimg efall" style="${st};font-size:${w*0.7}px">${p.emoji}</div>`;
+};
+const DEMO=[
+{id:1,name:"Wireless Headphones",cat:"Electronics",price:2499,rating:4.5,stock:12,emoji:"🎧",desc:"Over-ear Bluetooth headphones with 30-hour battery and active noise cancellation."},
+{id:2,name:"Smart Watch",cat:"Electronics",price:3999,rating:4.2,stock:8,emoji:"⌚",desc:"Fitness tracking, heart-rate monitor and 7-day battery life."},
+{id:3,name:"Gaming Mouse",cat:"Electronics",price:1299,rating:4.6,stock:0,emoji:"🖱️",desc:"Ergonomic mouse with 16,000 DPI sensor and RGB lighting."},
+{id:4,name:"Running Shoes",cat:"Fashion",price:1899,rating:4.4,stock:20,emoji:"👟",desc:"Lightweight mesh running shoes with a cushioned sole."},
+{id:5,name:"Denim Jacket",cat:"Fashion",price:1599,rating:4.1,stock:9,emoji:"🧥",desc:"Classic-fit denim jacket, machine washable."},
+{id:6,name:"Backpack",cat:"Fashion",price:999,rating:4.3,stock:15,emoji:"🎒",desc:"22 L daypack with laptop sleeve and water-resistant fabric."},
+{id:7,name:"Coffee Maker",cat:"Home",price:3499,rating:4.0,stock:5,emoji:"☕",desc:"12-cup drip coffee maker with auto shut-off."},
+{id:8,name:"Table Lamp",cat:"Home",price:899,rating:4.7,stock:14,emoji:"💡",desc:"Warm LED desk lamp with three brightness levels."},
+{id:9,name:"Potted Plant",cat:"Home",price:449,rating:4.2,stock:25,emoji:"🪴",desc:"Low-maintenance indoor plant in a ceramic pot."},
+{id:10,name:"Python Crash Course",cat:"Books",price:599,rating:4.8,stock:30,emoji:"📘",desc:"Beginner-friendly guide to Python programming with projects."},
+{id:11,name:"Notebook Set",cat:"Books",price:299,rating:4.4,stock:40,emoji:"📓",desc:"Set of 3 ruled notebooks, 200 pages each."}
+];
+let S={products:DEMO,cart:{},wish:[],orders:[],user:null,cat:"All"};
+try{Object.assign(S,JSON.parse(localStorage.getItem("smartshop")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("smartshop",JSON.stringify(S))}catch(e){}};
+const P=id=>S.products.find(p=>p.id===id);
+const total=()=>Object.entries(S.cart).reduce((a,[id,q])=>a+P(+id).price*q,0);
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(()=>t.style.display="none",1800)}
+function badges(){$("#ccount").textContent=Object.values(S.cart).reduce((a,b)=>a+b,0);$("#wcount").textContent=S.wish.length}
+const R={shop:renderShop,wishlist:renderWish,cart:renderCart,checkout:renderCheckout,account:renderAccount,admin:renderAdmin};
+function go(v){document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id===v));R[v]();badges();scrollTo(0,0)}
+function redraw(){R[document.querySelector(".view.on").id]();badges();save()}
+function showShop(){$("#shop").classList.contains("on")?renderShop():go("shop")}
+
+/* ---------- Shop ---------- */
+function renderShop(){
+  const cats=["All",...new Set(S.products.map(p=>p.cat))];
+  $("#cats").innerHTML=cats.map(c=>`<button class="chip ${c===S.cat?"on":""}" onclick="S.cat='${c}';renderShop()">${c}</button>`).join("");
+  const max=+$("#price").value;$("#pv").textContent=INR(max);
+  const q=$("#search").value.trim().toLowerCase(),s=$("#sort").value;
+  let L=S.products.filter(p=>(S.cat==="All"||p.cat===S.cat)&&p.price<=max&&(!q||(p.name+p.cat+p.desc).toLowerCase().includes(q))&&(!$("#stock").checked||p.stock>0));
+  const cmp={lo:(a,b)=>a.price-b.price,hi:(a,b)=>b.price-a.price,rating:(a,b)=>b.rating-a.rating}[s];
+  if(cmp)L.sort(cmp);
+  $("#grid").innerHTML=L.map(cardHTML).join("");
+  $("#none").style.display=L.length?"none":"block";
+}
+function cardHTML(p){
+  const w=S.wish.includes(p.id);
+  return `<div class="card">
+  <button class="heart" onclick="toggleWish(${p.id})" title="Wishlist">${w?"❤️":"🤍"}</button>
+  <div class="emoji" onclick="openP(${p.id})">${pic(p)}</div>
+  <h3 onclick="openP(${p.id})">${p.name}</h3>
+  <div class="muted">${p.cat} · ⭐ ${p.rating}</div>
+  <div class="price">${INR(p.price)}</div>
+  <div class="muted">${p.stock>0?"In stock":'<span style="color:#dc2626">Out of stock</span>'}</div>
+  <button class="btn full" ${p.stock<1?"disabled":""} onclick="addCart(${p.id})">Add to cart</button></div>`;
+}
+function openP(id){
+  const p=P(id);$("#modal").classList.add("on");
+  $("#mbody").innerHTML=`<div class="spec"><div class="emoji" style="padding:16px 0">${pic(p,260)}</div>
+  <div><span class="tag">${p.cat}</span><h2 style="margin:8px 0 4px">${p.name}</h2>
+  <div class="muted">⭐ ${p.rating} · ${p.stock>0?p.stock+" in stock":"Out of stock"}</div>
+  <div class="price" style="font-size:24px;margin:10px 0">${INR(p.price)}</div><p>${p.desc}</p>
+  <div class="qty" style="margin:12px 0"><span>Quantity</span><button onclick="mq(-1,${id})">−</button><span id="mq">1</span><button onclick="mq(1,${id})">+</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" ${p.stock<1?"disabled":""} onclick="addCart(${id},+$('#mq').textContent);closeM()">Add to cart</button>
+  <button class="btn ghost" onclick="toggleWish(${id});openP(${id})">${S.wish.includes(id)?"❤️ Wishlisted":"♡ Add to wishlist"}</button>
+  <button class="btn ghost" onclick="closeM()">Close</button></div></div></div>`;
+}
+function mq(d,id){const el=$("#mq"),m=Math.max(P(id).stock,1);el.textContent=Math.min(m,Math.max(1,+el.textContent+d))}
+function closeM(){$("#modal").classList.remove("on")}
+
+/* ---------- Cart & wishlist ---------- */
+function addCart(id,n=1){
+  const p=P(id),cur=S.cart[id]||0;
+  if(cur+n>p.stock){toast("Only "+p.stock+" left in stock");return}
+  S.cart[id]=cur+n;toast("Added to cart ✓");redraw();
+}
+function chg(id,d){
+  const q=(S.cart[id]||0)+d;
+  if(q<=0)delete S.cart[id];
+  else if(q>P(id).stock){toast("Only "+P(id).stock+" in stock");return}
+  else S.cart[id]=q;
+  redraw();
+}
+function toggleWish(id){S.wish=S.wish.includes(id)?S.wish.filter(x=>x!==id):[...S.wish,id];redraw()}
+function renderWish(){
+  const L=S.products.filter(p=>S.wish.includes(p.id));
+  $("#wgrid").innerHTML=L.length?L.map(cardHTML).join(""):'<p class="muted">Your wishlist is empty. Tap ♡ on any product.</p>';
+}
+function renderCart(){
+  const ids=Object.keys(S.cart);
+  $("#cartbox").innerHTML=ids.length?ids.map(id=>{const p=P(+id),q=S.cart[id];return `<div class="row">
+    <div class="emo">${pic(p,50)}</div><div class="grow"><b>${p.name}</b><div class="muted">${INR(p.price)} each</div></div>
+    <div class="qty"><button onclick="chg(${id},-1)">−</button>${q}<button onclick="chg(${id},1)">+</button></div>
+    <div style="width:90px;text-align:right"><b>${INR(p.price*q)}</b></div>
+    <button class="btn ghost" onclick="chg(${id},-999)" title="Remove">✕</button></div>`}).join("")
+    +`<div class="total">Total: ${INR(total())}</div>
+    <div style="text-align:right;margin-top:14px"><button class="btn" onclick="go('checkout')">Proceed to checkout →</button></div>`
+    :`<p class="muted">Your cart is empty.</p><button class="btn ghost" onclick="go('shop')">Browse products</button>`;
+}
+
+/* ---------- Checkout & orders ---------- */
+function renderCheckout(){
+  const ids=Object.keys(S.cart);
+  if(!S.user){$("#coBox").innerHTML=`<div class="panel">Please <button class="btn" onclick="go('account')">sign in</button> to continue to checkout.</div>`;return}
+  if(!ids.length){$("#coBox").innerHTML=`<div class="panel">Your cart is empty.</div>`;return}
+  $("#coBox").innerHTML=`<div class="spec"><form class="panel" onsubmit="placeOrder(event)">
+    <h3>Shipping details</h3>
+    <label>Full name</label><input name="name" required value="${S.user.name}">
+    <label>Mobile number</label><input name="phone" required pattern="[0-9]{10}" placeholder="10 digits">
+    <label>Address</label><textarea name="addr" rows="2" required></textarea>
+    <label>PIN code</label><input name="pin" required pattern="[0-9]{6}">
+    <label>Payment method</label><select name="pay"><option>Cash on Delivery</option><option>UPI</option><option>Card (demo)</option></select>
+    <button class="btn full" style="margin-top:16px">Place order · ${INR(total())}</button></form>
+    <div class="panel"><h3>Order summary</h3>
+    ${ids.map(id=>`<div class="row"><div class="grow">${P(+id).name} × ${S.cart[id]}</div><b>${INR(P(+id).price*S.cart[id])}</b></div>`).join("")}
+    <div class="total">${INR(total())}</div></div></div>`;
+}
+function placeOrder(e){
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const items=Object.entries(S.cart).map(([id,q])=>({name:P(+id).name,q,price:P(+id).price}));
+  const sum=total();
+  Object.entries(S.cart).forEach(([id,q])=>P(+id).stock-=q);
+  S.orders.unshift({id:"SS"+Date.now().toString().slice(-6),date:new Date().toLocaleDateString("en-IN"),items,total:sum,pay:f.get("pay"),to:f.get("name"),addr:f.get("addr")+", "+f.get("pin")});
+  S.cart={};save();toast("Order placed successfully 🎉");go("account");
+}
+
+/* ---------- Account ---------- */
+function renderAccount(){
+  if(!S.user){
+    $("#acc").innerHTML=`<form class="panel" style="max-width:420px;margin:auto" onsubmit="login(event)"><h3>Sign in / Create account</h3>
+    <label>Name</label><input name="n" required><label>Email</label><input name="e" type="email" required>
+    <button class="btn full" style="margin-top:14px">Continue</button><p class="muted">Demo login: no password needed.</p></form>`;
+    return;
+  }
+  $("#acc").innerHTML=`<div class="panel"><h3>Hi, ${S.user.name} 👋</h3><p class="muted">${S.user.email}</p>
+    <button class="btn ghost" onclick="S.user=null;redraw()">Sign out</button></div>
+    <h3 style="margin-top:22px">My orders</h3>
+    ${S.orders.length?S.orders.map(o=>`<div class="panel" style="margin-bottom:12px"><b>#${o.id}</b> <span class="tag">Placed</span>
+    <div class="muted">${o.date} · ${o.pay} · Ship to: ${o.to}, ${o.addr}</div>
+    ${o.items.map(i=>`<div>${i.name} × ${i.q}</div>`).join("")}<div class="total">${INR(o.total)}</div></div>`).join(""):'<p class="muted">No orders yet.</p>'}`;
+}
+function login(e){
+  e.preventDefault();const f=new FormData(e.target);
+  S.user={name:f.get("n"),email:f.get("e")};toast("Welcome, "+S.user.name+"!");redraw();
+}
+
+/* ---------- Admin ---------- */
+function renderAdmin(){
+  $("#adm").innerHTML=`<div class="spec"><form class="panel" onsubmit="addP(event)"><h3>Add product</h3>
+    <label>Name</label><input name="name" required>
+    <label>Category</label><input name="cat" required placeholder="e.g. Electronics">
+    <label>Price (₹)</label><input name="price" type="number" min="1" required>
+    <label>Stock</label><input name="stock" type="number" min="0" required>
+    <label>Rating (0–5)</label><input name="rating" type="number" min="0" max="5" step="0.1" value="4">
+    <label>Emoji</label><input name="emoji" value="🛒" maxlength="4">
+    <label>Description</label><textarea name="desc" rows="2"></textarea>
+    <label>Image URL (optional)</label><input name="img" placeholder="https://…">
+    <label>Or upload a photo (max 400 KB)</label><input type="file" id="imgf" accept="image/*">
+    <button class="btn full" style="margin-top:14px">Add product</button></form>
+    <div class="panel"><h3>Products (${S.products.length})</h3>
+    <table><tr><th>Item</th><th>Price</th><th>Stock</th><th></th></tr>
+    ${S.products.map(p=>`<tr><td>${pic(p,32)} ${p.name}</td><td>${INR(p.price)}</td><td>${p.stock}</td>
+    <td><button class="btn red" onclick="delP(${p.id})">Delete</button></td></tr>`).join("")}</table>
+    <p><button class="btn ghost" onclick="if(confirm('Reset all demo data?')){localStorage.removeItem('smartshop');location.reload()}">Reset demo data</button></p></div></div>`;
+}
+function addP(e){
+  e.preventDefault();const f=new FormData(e.target);
+  const id=Math.max(0,...S.products.map(p=>p.id))+1;
+  const file=$("#imgf").files[0];
+  if(file&&file.size>400000)return toast("Photo too big (max 400 KB). Use an image URL instead.");
+  const add=img=>{S.products.push({id,name:f.get("name"),cat:f.get("cat"),price:+f.get("price"),stock:+f.get("stock"),rating:+f.get("rating")||4,emoji:f.get("emoji")||"🛒",desc:f.get("desc")||"No description yet.",img});toast("Product added ✓");redraw()};
+  if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add(f.get("img")||"");
+}
+function delP(id){
+  if(!confirm("Delete this product?"))return;
+  S.products=S.products.filter(p=>p.id!==id);delete S.cart[id];S.wish=S.wish.filter(x=>x!==id);redraw();
+}
+
+/* ---------- Init ---------- */
+const sl=$("#price");sl.max=Math.max(...S.products.map(p=>p.price));sl.value=sl.max;
+go("shop");
+</script>
+</body>
+</html>
